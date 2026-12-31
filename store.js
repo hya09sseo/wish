@@ -1,7 +1,7 @@
 // 소원 저장소. DB_URL이 있으면 모두가 함께 쓰고, 없으면 이 기기(localStorage)에만 저장한다.
 const Store = (() => {
   const KEY = 'wishboard.v2', url = DB_URL.replace(/\/+$/, ''), shared = !!url;
-  let mem = { wishes: [], liked: {}, keys: {}, hidden: {}, next: 1, admin: '' };
+  let mem = { wishes: [], liked: {}, keys: {}, hidden: {}, next: 1, adm: '' };
   try { localStorage.removeItem('wishboard.v1'); mem = { ...mem, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
   if (!shared) {
@@ -11,7 +11,7 @@ const Store = (() => {
       add: async (text, name) => { const w = { id: 'w' + Date.now(), no: mem.next++, text, name }; mem.wishes.unshift(w); save(); return view(w); },
       like: async w => { mem.liked[w.id] = !w.liked; save(); return view(w); },
       remove: async id => { mem.wishes = mem.wishes.filter(w => w.id !== id); delete mem.liked[id]; save(); },
-      report: async () => {}, admin: () => false, setAdmin: () => {},
+      report: async () => {}, admin: () => false, setAdmin: async () => false,
     };
   }
   const call = async (path, method = 'GET', body) => {
@@ -34,7 +34,7 @@ const Store = (() => {
       if (fresh || Date.now() - when > 20000) {
         const [ws, c] = await Promise.all([call('/wishes.json?orderBy=%22at%22&limitToLast=300'), call('/count.json')]);
         count = c || 0; when = Date.now();
-        cache = Object.entries(ws || {}).filter(([id, w]) => w && w.t && !mem.hidden[id] && (mem.admin || mem.keys[id] || (w.reports || 0) < 3)).map(([id, w]) => view(id, w)).sort((a, b) => b.at - a.at);
+        cache = Object.entries(ws || {}).filter(([id, w]) => w && w.t && !mem.hidden[id] && (mem.adm || mem.keys[id] || (w.reports || 0) < 3)).map(([id, w]) => view(id, w)).sort((a, b) => b.at - a.at);
       }
       return cache.map(w => ({ ...w }));
     },
@@ -55,10 +55,18 @@ const Store = (() => {
       return { ...w, liked: on, likes: Math.max(0, w.likes + (on ? 1 : -1)) };
     },
     remove: async id => {
-      await call('/.json', 'PATCH', { [`wishes/${id}`]: null, [`del/${id}`]: mem.keys[id] || mem.admin });
+      await call('/.json', 'PATCH', { [`wishes/${id}`]: null, [`del/${id}`]: mem.keys[id] || mem.adm });
       delete mem.keys[id]; save(); when = 0;
     },
     report: async id => { await bump(id, 'reports', 1); mem.hidden[id] = 1; save(); when = 0; },
-    admin: () => !!mem.admin, setAdmin: s => { mem.admin = s; save(); when = 0; },
+    admin: () => !!mem.adm, 
+    // 암호가 맞는지는 Firebase 규칙이 판단한다. 맞을 때만 이 쓰기가 통과하므로, 통과한 뒤에만 관리 기능을 켠다
+    setAdmin: async s => {
+      if (s) {
+        try { await call(`/del/check-${rand(8)}.json`, 'PUT', s); }
+        catch (e) { if (e.status === 401) return false; throw e; }
+      }
+      mem.adm = s; delete mem.admin; save(); when = 0; return true;
+    },
   };
 })();

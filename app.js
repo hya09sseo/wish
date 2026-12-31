@@ -319,8 +319,16 @@ let dl = null; window.claude?.use?.('downloads').then(d => { dl = d; }).catch(()
 
 $('note').hidden = Store.shared;
 // 주소 끝에 #manage를 붙이면 관리 암호를 넣는 창이 열린다
-const manage = () => { if (location.hash === '#manage' && Store.shared) { $('pw').value = ''; $('admin').showModal(); } };
-$('pwForm').onsubmit = e => { e.preventDefault(); Store.setAdmin($('pw').value.trim()); $('admin').close(); history.replaceState(null, '', location.pathname); home(); };
+const manage = () => { if (location.hash === '#manage' && Store.shared) { $('pw').value = ''; $('pwMsg').textContent = ''; $('admin').showModal(); } };
+$('pwForm').onsubmit = async e => {
+  e.preventDefault(); const go = $('pwForm').querySelector('.go'); if (go.disabled) return;
+  go.disabled = true; $('pwMsg').textContent = '';
+  try {
+    if (await Store.setAdmin($('pw').value.trim())) { $('admin').close(); history.replaceState(null, '', location.pathname); home(); }
+    else { $('pwMsg').textContent = '암호를 다시 확인해 주세요.'; $('pw').select(); }
+  } catch { $('pwMsg').textContent = '지금은 할 수 없어요. 잠시 뒤 다시 눌러 주세요.'; }
+  go.disabled = false;
+};
 $('pwNo').onclick = () => $('admin').close();
 addEventListener('hashchange', manage); manage();
 addEventListener('resize', layout);
