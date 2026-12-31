@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>소원 전광판</title>
+<meta name="claude:search" content="야구 팬들이 올해의 소원을 야구장 전광판에 띄우는 사이트. 소원을 쓰면 9회말 끝내기 만루홈런이 터지고 전광판에 글자가 불빛으로 뜬다. 다른 소원을 모아 보고 좋아요를 누를 수 있다. 밤 야구장 배경의 소원 게시판.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1a35">
+<style>
+@font-face{font-family:B11;src:url(assets/Galmuri11-Bold.woff2)}
+@font-face{font-family:G9;src:url(assets/Galmuri9.woff2)}
+@font-face{font-family:G14;src:url(assets/Galmuri14.woff2)}
+@font-face{font-family:Head;src:url(assets/head.woff2);font-display:swap}
+@font-face{font-family:Body;src:url(assets/body.woff2);font-display:swap}
+:root{color-scheme:dark;--lamp:#ffb028;--ink:#1a1204;--steel:#0b2a20;--edge:#1d5a46;--paper:#fff4dc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0c1a35;color:var(--paper);font:700 16px/1.5 Body,'Apple SD Gothic Neo',sans-serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#park{position:relative;background:#28501f;width:100%;height:100svh;min-height:520px;overflow:hidden}
+#park>img,#park>canvas{position:absolute;display:block;max-width:none;pointer-events:none}
+#fx{inset:0;width:100%;height:100%}
+#skip{position:absolute;inset:0;width:100%;height:100%;background:none}
+.panel{position:absolute;left:50%;bottom:22px;width:min(100% - 36px,440px);transform:translateX(-50%);display:grid;gap:10px;margin:0}
+.go,.sub{min-height:60px;padding:6px 14px;border-radius:4px;font:400 23px/1.2 Head,Body,sans-serif;letter-spacing:.02em}
+.go{background:var(--lamp);color:var(--ink)}
+.sub{background:var(--steel);border:3px solid var(--edge);font-size:19px;min-height:52px}
+.go:active,.sub:active{transform:translateY(2px)}
+.go:disabled{background:#8c6a2c}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;align-items:center;height:52px;padding-left:14px;background:#0b0d0c;border:3px solid #10382c;border-radius:4px;font-size:14px;color:#c9b78f}
+label:focus-within{border-color:var(--lamp)}
+label span{flex:none;width:42px}
+label input{flex:1;height:100%;background:none;border:0;outline:0;font:400 20px G9,Body;color:var(--lamp);padding:0 12px 0 0}
+label input:focus-visible{outline:0}
+label input::placeholder{color:#8d7a4e}
+#form.up{bottom:auto;gap:8px}
+#msg{margin:0;min-height:0;text-align:center;background:#7d1512;border-radius:4px;padding:6px 10px;font-size:15px}
+#msg:empty{display:none}
+#wall{min-height:100svh;background:#070b0c;padding-bottom:110px}
+@media(max-width:699px){#bg{-webkit-mask:linear-gradient(#000 88%,#0000);mask:linear-gradient(#000 88%,#0000)}.go{font-size:25px;min-height:62px}.sub{font-size:20px;min-height:54px}label{font-size:16px}}
+#wall header{position:sticky;top:0;z-index:2;background:#0a231b;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;min-height:60px}
+#wall h1{margin:0;text-align:center;font:400 27px/1.1 Head,Body,sans-serif}
+#back{height:60px;background:none;font-size:16px}
+.sort{display:flex;justify-content:center;gap:8px;padding:10px}
+.sort button{min-height:44px;padding:0 18px;border-radius:4px;background:#0b0d0c;border:2px solid #10382c;color:#c9b78f;font-size:15px}
+.sort button[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:var(--ink)}
+.note{margin:0;padding:0 20px 12px;text-align:center;font-size:14px;color:#a9b8b0}
+#list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}
+#list li{position:relative;aspect-ratio:1160/332;background-size:100% 100%}
+#list canvas{position:absolute;left:3.793%;width:92.414%;top:32.2%;height:62.8%;pointer-events:none}
+#list .see{position:absolute;inset:0;width:100%;background:none}
+#list .like{position:absolute;right:0;bottom:0;width:32%;height:44%;background:none}
+#wall .panel{position:fixed}
+dialog{border:0;padding:0;background:#0b2a20;color:var(--paper);border-radius:6px;width:min(92vw,420px);max-height:94dvh;overflow:auto}
+dialog::backdrop{background:#000b}
+dialog div{padding:14px;display:grid;gap:10px}
+dialog img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:#0c1a35}
+dialog p{margin:0;text-align:center;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style></head><body>
+<main id="park">
+<img id="bg" alt="">
+<canvas id="led"></canvas><canvas id="fx"></canvas>
+<h1 class="sr">소원 전광판</h1><p class="sr" id="say" aria-live="polite"></p>
+<button id="skip" hidden aria-label="연출 건너뛰기"></button>
+<div class="panel" id="home"><button class="go" id="write">소원 쓰기</button><button class="sub" data-wall>모두의 소원 보기</button></div>
+<form class="panel" id="form" hidden autocomplete="off" novalidate>
+<p id="msg" role="alert"></p>
+<label><span>소원</span><input id="wish" maxlength="20" placeholder="20자까지 쓸 수 있어요" enterkeyhint="next"></label>
+<label><span>이름</span><input id="name" maxlength="8" placeholder="예: 3루 직관러" enterkeyhint="done"></label>
+<div style="display:grid;grid-template-columns:88px 1fr;gap:10px"><button class="sub" type="button" id="cancel" style="min-height:60px">취소</button><button class="go">전광판에 띄우기</button></div>
+</form>
+<div class="panel" id="done" hidden><button class="go" id="share">친구에게 보내기</button><div class="two"><button class="sub" id="ok">처음으로</button><button class="sub" data-wall>모두의 소원</button></div></div>
+</main>
+<section id="wall" hidden>
+<header><button id="back">뒤로</button><h1>모두의 소원</h1><i></i></header>
+<div class="sort"><button data-s="new" aria-pressed="true">최신순</button><button data-s="like" aria-pressed="false">좋아요순</button></div>
+<p class="note" id="note">소원과 좋아요는 지금 이 기기에만 저장돼요.</p>
+<ul id="list"></ul><p class="note" id="empty" role="status" style="font-size:18px;padding-top:40px"></p>
+<div class="panel"><button class="go" id="write2">나도 소원 쓰기</button></div>
+</section>
+<dialog id="card"><img id="shot" alt="내 소원이 뜬 전광판 이미지"><div><p>이미지를 저장해서 친구에게 보내 주세요.</p><button class="go" id="save">이미지 저장</button><button class="sub" id="close">닫기</button></div></dialog>
+<dialog id="ask"><div><p id="askT"></p><button class="go" id="yes">내리기</button><button class="sub" id="no">그대로 두기</button></div></dialog>
+<dialog id="admin"><form id="pwForm"><div><p>관리 암호를 넣으면 모든 소원을 지울 수 있어요.<br>비워 두고 누르면 관리를 끝내요.</p><label><span>암호</span><input id="pw" type="password" autocomplete="current-password"></label><button class="go">확인</button><button class="sub" type="button" id="pwNo">닫기</button></div></form></dialog>
+<script src="config.js"></script>
+<script src="filter.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body></html>
