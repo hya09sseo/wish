@@ -70,7 +70,8 @@ function frame({ status = '', wish = '', name = '', no = '', slam = false, caret
   x.fillStyle = '#5a4218'; for (const y of [17, 52, 133]) x.fillRect(3, y, W - 6, 1); x.fillRect(125, 4, 1, 47);
   put(d, status, W / 2, 58, 'G9', GREEN, 'center');
   if (body) body(d); else if (wish) drawWish(d, wish, caret);
-  put(d, '타석', 4, 139, 'G9', DIM); put(d, name, 28, 139, 'G9', WHITE);
+  // 이름이 길면 '타석' 자리까지 써서 오른쪽 B와 겹치지 않게 한다
+  if (width(name, 'G9') <= 67) { put(d, '타석', 4, 139, 'G9', DIM); put(d, name, 28, 139, 'G9', WHITE); } else put(d, name, 4, 139, 'G9', WHITE);
   put(d, '소원번호', 4, 154, 'G9', DIM); put(d, no && String(no).padStart(4, '0'), 48, 153, 'B11', AMBER);
   [['B', 3, GREEN], ['S', 2, AMBER], ['O', 2, RED]].forEach(([l, n, c], j) => {
     const y = 137 + j * 11; put(d, l, 98, y, 'G9', DIM); x.fillStyle = c;
